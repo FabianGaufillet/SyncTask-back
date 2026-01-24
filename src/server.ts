@@ -3,9 +3,8 @@ import express, { Request, Response } from "express";
 import session from "express-session";
 import passport from "passport";
 import morgan from "morgan";
-
 import { connectDatabase } from "./config/database.js";
-import { configurePassport } from "./helpers/auth.js";
+import { configurePassport } from "./helpers/authHelper.js";
 import authRoutes from "./routes/auth.js";
 
 const app = express();
@@ -53,7 +52,9 @@ const startServer = async () => {
   });
 };
 
-startServer().catch((error) => {
+try {
+  await startServer();
+} catch (error) {
   console.error("Failed to start server:", error);
   process.exit(1);
-});
+}
