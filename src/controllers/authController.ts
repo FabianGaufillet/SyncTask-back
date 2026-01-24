@@ -1,9 +1,6 @@
-import bcrypt from "bcryptjs";
 import { NextFunction, Request, Response } from "express";
 import passport from "passport";
-
-import { validatePasswordStrength } from "../helpers/auth.js";
-import { getUsersCollection } from "../models/user.js";
+import * as authHelper from "../helpers/authHelper.js";
 import { User } from "../types/user.js";
 
 const sanitizeUser = (user: User) => ({
@@ -46,31 +43,28 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
       return res.status(400).json({ message: "Password is required" });
     }
 
-    const passwordCheck = validatePasswordStrength(password);
+    const passwordCheck = authHelper.validatePasswordStrength(password);
     if (!passwordCheck.valid) {
       return res.status(400).json({ message: passwordCheck.message });
     }
 
-    const users = await getUsersCollection();
-    const existing = await users.findOne({ username });
-    if (existing) {
-      return res.status(409).json({ message: "Username already exists" });
+    const { success, message, user } = await authHelper.register(username, password);
+
+    if (!success) {
+      return res.status(400).json({ message });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const user: User = {
-      username,
-      passwordHash,
-      connexions: 0,
-      lastConnexionDate: new Date(0),
-      failedLoginAttempts: 0,
-      lockUntil: null,
-    };
+    return res.status(201).json({ user: sanitizeUser(<User>user) });
+  } catch (error) {
+    return next(error);
+  }
+};
 
-    const result = await users.insertOne(user);
-    user._id = result.insertedId;
-
-    return res.status(201).json({ user: sanitizeUser(user) });
+export const logout = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await authHelper.logoutUser(req);
+    res.clearCookie("connect.sid");
+    return res.status(204).send();
   } catch (error) {
     return next(error);
   }

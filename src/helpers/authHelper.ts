@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { Request } from "express";
 import { ObjectId } from "mongodb";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
@@ -86,7 +87,7 @@ export const configurePassport = () => {
 
         const failedAttempts = user.failedLoginAttempts ?? 0;
         if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
-          const lockUntil = await updateLockout(user._id as ObjectId, failedAttempts + 1);
+          const lockUntil = await updateLockout(user._id, failedAttempts + 1);
           return done(null, false, {
             message: `Account locked until ${lockUntil?.toISOString()}`,
           });
@@ -94,7 +95,7 @@ export const configurePassport = () => {
 
         const passwordMatches = await bcrypt.compare(password, user.passwordHash);
         if (!passwordMatches) {
-          const lockUntil = await updateLockout(user._id as ObjectId, failedAttempts + 1);
+          const lockUntil = await updateLockout(user._id, failedAttempts + 1);
           if (lockUntil) {
             return done(null, false, {
               message: `Account locked until ${lockUntil.toISOString()}`,
@@ -103,7 +104,7 @@ export const configurePassport = () => {
           return done(null, false, { message: "Invalid credentials" });
         }
 
-        await resetLockoutAndStats(user._id as ObjectId);
+        await resetLockoutAndStats(user._id);
         return done(null, user);
       } catch (error) {
         return done(error as Error);
@@ -118,28 +119,61 @@ export const configurePassport = () => {
 
   passport.deserializeUser(
     async (payload: string | { id?: string; passwordHash?: string }, done) => {
-    try {
-      const userId = typeof payload === "string" ? payload : payload?.id;
-      const sessionHash = typeof payload === "string" ? undefined : payload?.passwordHash;
+      try {
+        const userId = typeof payload === "string" ? payload : payload?.id;
+        const sessionHash = typeof payload === "string" ? undefined : payload?.passwordHash;
 
-      if (!userId) {
-        return done(null, false);
+        if (!userId) {
+          return done(null, false);
+        }
+
+        const users = await getUsersCollection();
+        const user = await users.findOne({ _id: new ObjectId(userId) });
+        if (!user) {
+          return done(null, false);
+        }
+
+        if (sessionHash && user.passwordHash !== sessionHash) {
+          return done(null, false);
+        }
+
+        return done(null, user);
+      } catch (error) {
+        return done(error as Error);
       }
-
-      const users = await getUsersCollection();
-      const user = await users.findOne({ _id: new ObjectId(userId) });
-      if (!user) {
-        return done(null, false);
-      }
-
-      if (sessionHash && user.passwordHash !== sessionHash) {
-        return done(null, false);
-      }
-
-      return done(null, user);
-    } catch (error) {
-      return done(error as Error);
-    }
-  },
+    },
   );
 };
+
+export const register = async (username: string, password: string) => {
+  const users = await getUsersCollection();
+  const existing = await users.findOne({ username });
+  if (existing) {
+    return { success: false, message: "Username already exists" };
+  }
+  const passwordHash = await bcrypt.hash(password, 12);
+  const user: User = { username, passwordHash, connexions: 0, lastConnexionDate: new Date(0) };
+  const result = await users.insertOne(user);
+  user._id = result.insertedId;
+  return { success: true, message: "Registration successful", user };
+};
+
+export const logoutUser = (req: Request): Promise<void> =>
+  new Promise((resolve, reject) => {
+    req.logout((logoutError) => {
+      if (logoutError) {
+        return reject(logoutError);
+      }
+
+      if (!req.session) {
+        return resolve();
+      }
+
+      req.session.destroy((sessionError) => {
+        if (sessionError) {
+          return reject(sessionError);
+        }
+        return resolve();
+      });
+    });
+  });
