@@ -6,7 +6,7 @@
     "lib": ["ES2022"],
     "rootDir": ".",
     "outDir": "../dist",
-    "types": ["node"],
+    "types": ["node", "express", "express-session", "passport"],
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,

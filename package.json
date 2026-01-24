@@ -7,24 +7,35 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc -p src/tsconfig.json",
-    "dev": "node --watch --loader ts-node/esm src/server.ts",
+    "dev": "tsx watch src/server.ts",
     "lint": "eslint . --ext .ts",
     "format": "prettier --write .",
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.7",
     "express": "^5.2.1",
-    "mongodb": "^6.11.0"
+    "express-session": "^1.18.1",
+    "mongodb": "^6.11.0",
+    "morgan": "^1.10.1",
+    "passport": "^0.7.0",
+    "passport-local": "^1.0.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/express": "^5.0.6",
+    "@types/express-session": "^1.18.0",
+    "@types/morgan": "^1.9.10",
+    "@types/passport": "^1.0.16",
+    "@types/passport-local": "^1.0.38",
     "@typescript-eslint/eslint-plugin": "^8.17.0",
     "@typescript-eslint/parser": "^8.17.0",
     "eslint": "^9.20.0",
     "eslint-config-prettier": "^9.1.0",
     "prettier": "^3.5.0",
     "ts-node": "^10.9.2",
+    "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   }
 }
