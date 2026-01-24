@@ -69,3 +69,25 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
     return next(error);
   }
 };
+
+export const deleteAccount = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user as User | undefined;
+    const userId = user?._id?.toString();
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const deleted = await authHelper.deleteUserById(userId);
+    if (!deleted) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    await authHelper.logoutUser(req);
+    res.clearCookie("connect.sid");
+    return res.status(204).send();
+  } catch (error) {
+    return next(error);
+  }
+};
