@@ -177,3 +177,9 @@ export const logoutUser = (req: Request): Promise<void> =>
       });
     });
   });
+
+export const deleteUserById = async (userId: string): Promise<boolean> => {
+  const users = await getUsersCollection();
+  const result = await users.deleteOne({ _id: new ObjectId(userId) });
+  return result.deletedCount === 1;
+};
