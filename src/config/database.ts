@@ -1,4 +1,4 @@
-import { MongoClient } from "mongodb";
+import { Db, MongoClient } from "mongodb";
 
 let client: MongoClient | null = null;
 
@@ -15,4 +15,10 @@ export const connectDatabase = async (): Promise<MongoClient> => {
   client = new MongoClient(uri);
   await client.connect();
   return client;
+};
+
+export const getDatabase = async (): Promise<Db> => {
+  const databaseName = process.env.MONGODB_DB || "sync-task";
+  const mongoClient = await connectDatabase();
+  return mongoClient.db(databaseName);
 };
